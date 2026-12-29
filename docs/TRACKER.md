@@ -1,6 +1,6 @@
 # Build tracker
 
-Last updated: 29 Dec 2026. Current milestone: **M2 and M3 together** (built, waiting for a real-voice try). Checks marked `[ ]` under M0 are still open.
+Last updated: 30 Dec 2026. Current milestone: **M2 and M3 together** (built, waiting for a real-voice try). Checks marked `[ ]` under M0 are still open.
 
 Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs a decision.
 
@@ -35,6 +35,9 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 - [x] Installer: `cd desktop && npm run dist` makes `desktop/out/Akhora-0.1.0-arm64.dmg`
 - [x] Tested from the installed app with an empty home folder and recorded speech
 - [x] Fixed: the voice engine failed when the app sat in a long folder path (espeak-ng's 160-character limit)
+- [x] Language model chosen for the computer: by memory, then by measured speed (`backend/app/model_choice.py`). Settings page to change it
+- [x] Fixed: the download bar stood still while large files arrived
+- [ ] Model choice tried on Macs with less than 24 GB and with 32 GB or more
 - [ ] Interruption and echo tried in the app with a real voice on laptop speakers
 - [ ] Tested on a second, clean Mac
 
@@ -76,6 +79,10 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 - The live coach can praise a sentence that still has a mistake. Ticking off grammar points does not depend on it.
 
 ## Decisions
+- 30 Dec 2026: The Large model (9B) is for 32 GB and up. It judged answers better (weak 20, strong 93; 4B gave 40 and 90), but on the 24 GB Mac, with other apps open, its live replies took 1.6 to 6.3 s and swap grew by 6 GB.
+- 30 Dec 2026: The Light model (2B) needs 12 GB: the voice engine used 6.4 GB with it, mostly for speech.
+- 30 Dec 2026: The start-up speed check is doubled to estimate real replies. Slow means over 1.1 s to the first sentence. A slow result is forgotten after 14 days.
+- 30 Dec 2026: The app never downloads or switches models by surprise: downloads need a click, and results from a conversation apply the next time the app opens.
 - 29 Dec 2026: Transcripts are stored as JSON in the session row, not in a `turns` table as in the TRD: they are always read whole.
 - 29 Dec 2026: A session keeps a copy of its scene, so changing or deleting the scene leaves old sessions readable.
 - 29 Dec 2026: In Learn mode the app keeps the plan and checks each try in code. Given the whole plan, the small model skipped points.

@@ -1,10 +1,30 @@
 # Every model the app uses, pinned to a revision. Code refers to roles, never to names.
 # Licences marked "unstated" are missing from the build's model card: confirm before release (M4).
+
+# The language models people can choose between: the ones with min_memory_gb. The app picks the largest
+# that fits this computer's memory and replies in time. Compare candidates with backend/spike/compare.py.
+fast_light:
+  label: Light
+  repo: mlx-community/Qwen3.5-2B-4bit
+  revision: 674aaa7240b91e8012fcad5d791b7dfe5ba90207
+  licence: apache-2.0
+  size_gb: 1.75
+  min_memory_gb: 12
 fast:
+  label: Standard
   repo: mlx-community/Qwen3.5-4B-4bit
   revision: 0e7ffd5c629ef7719d4cbc04069232580bfa9d9c
   licence: unstated
   size_gb: 3.06
+  min_memory_gb: 16
+fast_large:
+  label: Large
+  repo: mlx-community/Qwen3.5-9B-4bit
+  revision: 8b2b98c00a6b4d291155e4890773ca8f769aee53
+  licence: apache-2.0
+  size_gb: 5.98
+  min_memory_gb: 32
+
 deep:
   repo: mlx-community/gemma-4-12B-it-4bit
   revision: 73bcf09092aa277861d5a191b989b666f7f32e8f

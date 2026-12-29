@@ -3,7 +3,9 @@ import * as Button from '@/components/ui/button';
 import * as ProgressBar from '@/components/ui/progress-bar';
 import { LoadingWave } from '@/components/loading-wave';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { restartVoice, startDownload, type SystemStatus } from '@/lib/api';
+import * as Label from '@/components/ui/label';
+import * as Select from '@/components/ui/select';
+import { chooseModel, restartVoice, startDownload, type SystemStatus } from '@/lib/api';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -24,7 +26,8 @@ const body = 'mt-3 text-paragraph-md text-text-sub-600';
 
 /** First run and start-up: download the voice models, then load them. */
 export function Setup({ system, onChange }: { system: SystemStatus; onChange: () => void }) {
-  const { models, voice } = system;
+  const { language, models, voice } = system;
+  const recommended = language.options.find((model) => model.role === language.recommended)!;
 
   if (voice === 'failed')
     return (
@@ -64,6 +67,22 @@ export function Setup({ system, onChange }: { system: SystemStatus; onChange: ()
           This computer has {system.memory_gb} GB of memory. Akhora needs at least 16 GB to reply without long waits.
         </p>
       )}
+      <div className='mt-8 flex flex-col gap-1.5'>
+        <Label.Root htmlFor='model'>Conversation model</Label.Root>
+        <Select.Root value={language.choice} onValueChange={(role) => chooseModel(role).then(onChange, onChange)}>
+          <Select.Trigger id='model'>
+            <Select.Value />
+          </Select.Trigger>
+          <Select.Content>
+            <Select.Item value='auto'>Best for this Mac: {recommended.label}</Select.Item>
+            {language.options.map((model) => (
+              <Select.Item key={model.role} value={model.role}>
+                {model.label}, {model.size_gb.toFixed(1)} GB, for {model.min_memory_gb} GB of memory or more
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
+      </div>
       {models.error && (
         <p className='mt-4 text-paragraph-md text-error-dark' role='alert'>
           {models.error}

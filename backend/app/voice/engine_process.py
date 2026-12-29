@@ -11,10 +11,14 @@ import os
 import shutil
 import sys
 import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi import Body
+
+
+SPEED_CHECK = "Akhora speed check: "
 
 
 def stop_with_parent() -> None:
@@ -60,6 +64,32 @@ def add_judge(app) -> None:
     app.add_api_route("/ask", ask, methods=["POST"])
 
 
+def check_speed() -> None:
+    """Print how long the language model takes to its first full sentence, on a typical question."""
+    from mlx_lm import stream_generate
+    from speech_to_speech.LLM.language_model import LanguageModelHandler
+    from speech_to_speech.utils.mlx_lock import MLXLockContext
+
+    from app.scenes import SCENES
+
+    handler = next(part for part in gc.get_objects() if isinstance(part, LanguageModelHandler))
+    messages = [
+        {"role": "system", "content": SCENES["job-interview"].instructions()},
+        {"role": "user", "content": "Hi, I'm applying for the product manager role. I've led a small team for years."},
+    ]
+    prompt = handler.tokenizer.apply_chat_template(messages, add_generation_prompt=True, enable_thinking=False)
+    taken = []
+    with handler._generation_lock, MLXLockContext(handler_name="SpeedCheck"):
+        for _ in range(3):
+            started, text = time.perf_counter(), ""
+            for part in stream_generate(handler.model, handler.tokenizer, prompt, max_tokens=40):
+                text += part.text
+                if text.rstrip().endswith((".", "?", "!")):
+                    break
+            taken.append(time.perf_counter() - started)
+    print(f"{SPEED_CHECK}{min(taken):.2f}", flush=True)
+
+
 def add_pace(app) -> None:
     """Let the backend change how fast the voice speaks. Takes effect from the next sentence."""
     from speech_to_speech.TTS.kokoro_handler import KokoroTTSHandler
@@ -85,6 +115,8 @@ def main() -> None:
     def config(app, host, port, **settings):
         add_judge(app)
         add_pace(app)
+        if os.environ.get("AKHORA_SPEED_CHECK"):
+            check_speed()
         return uvicorn.Config(app, uds=socket_path, **settings)
 
     server.uvicorn = SimpleNamespace(Config=config, Server=uvicorn.Server)

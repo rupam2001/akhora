@@ -2,12 +2,14 @@ import { RiAddLine, RiEditLine } from '@remixicon/react';
 import * as Button from '@/components/ui/button';
 import * as CompactButton from '@/components/ui/compact-button';
 import { SessionList } from '@/components/session-list';
-import type { Scene, SessionRow } from '@/lib/api';
+import type { LanguageModel, Scene, SessionRow } from '@/lib/api';
 import { when } from '@/lib/format';
 
 type Props = {
   scenes: Scene[];
   sessions: SessionRow[];
+  better: LanguageModel | null;
+  onSettings: () => void;
   onStart: (scene: Scene) => void;
   onCreate: () => void;
   onEdit: (scene: Scene) => void;
@@ -45,7 +47,7 @@ function Trend({ sessions }: { sessions: SessionRow[] }) {
   );
 }
 
-export function Home({ scenes, sessions, onStart, onCreate, onEdit, onOpen, onHistory }: Props) {
+export function Home({ scenes, sessions, better, onSettings, onStart, onCreate, onEdit, onOpen, onHistory }: Props) {
   return (
     <div className='mx-auto max-w-6xl px-6 py-10 lg:px-10'>
       <div className='flex flex-wrap items-end justify-between gap-4'>
@@ -58,6 +60,15 @@ export function Home({ scenes, sessions, onStart, onCreate, onEdit, onOpen, onHi
           Create a scene
         </Button.Root>
       </div>
+
+      {better && (
+        <div className='mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bg-weak-50 px-4 py-3'>
+          <p className='text-paragraph-sm text-text-sub-600'>The {better.label} conversation model suits this Mac better.</p>
+          <Button.Root variant='neutral' mode='ghost' size='small' onClick={onSettings}>
+            See settings
+          </Button.Root>
+        </div>
+      )}
 
       <ul className='mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
         {scenes.map((scene) => (

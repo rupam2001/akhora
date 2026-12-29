@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
-import { RiHistoryLine, RiMic2Line, type RemixiconComponentType } from '@remixicon/react';
+import { RiHistoryLine, RiMic2Line, RiSettings3Line, type RemixiconComponentType } from '@remixicon/react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/utils/cn';
 
-export type Tab = 'scenes' | 'history';
+export type Tab = 'scenes' | 'history' | 'settings';
 
 const TABS: { tab: Tab; label: string; icon: RemixiconComponentType }[] = [
   { tab: 'scenes', label: 'Scenes', icon: RiMic2Line },
   { tab: 'history', label: 'History', icon: RiHistoryLine },
+  { tab: 'settings', label: 'Settings', icon: RiSettings3Line },
 ];
 
 /** Side navigation around every page except a live conversation. */

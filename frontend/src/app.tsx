@@ -9,12 +9,14 @@ import {
   type SessionRow,
   type SystemStatus,
 } from '@/lib/api';
+import { betterModel } from '@/lib/models';
 import { History } from '@/routes/history';
 import { Home } from '@/routes/home';
 import { LearnSession } from '@/routes/learn-session';
 import { LiveSession } from '@/routes/live-session';
 import { SceneForm } from '@/routes/scene-form';
 import { SessionPage } from '@/routes/session-page';
+import { Settings } from '@/routes/settings';
 import { Setup } from '@/routes/setup';
 
 type View =
@@ -102,8 +104,12 @@ export function App() {
         />
       ) : tab === 'history' ? (
         <History sessions={sessions} onOpen={open} />
+      ) : tab === 'settings' ? (
+        <Settings system={system} onChange={refresh} />
       ) : (
         <Home
+          better={betterModel(system)}
+          onSettings={() => setTab('settings')}
           scenes={scenes}
           sessions={sessions}
           onStart={start}

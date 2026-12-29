@@ -75,7 +75,7 @@ Every stage streams. Speech synthesis starts on the first complete clause, not o
 | Fast, always loaded | [Qwen3.5-4B 4-bit](https://huggingface.co/mlx-community/Qwen3.5-4B-MLX-4bit) | 2.9 GB |
 | Deep reasoning and scoring | [Gemma 4 12B 4-bit](https://huggingface.co/TyKaoz/gemma-4-12B-it-4bit) | 6.3 to 7 GB |
 
-Keep model names in `models.yaml`, never in code. Gemma 4 12B may need `mlx-vlm` instead of `mlx-lm`; confirm in M0. Choose the official or `mlx-community` build and pin its revision. On machines under 24 GB, use the fast model for both roles.
+Keep model names in `models.yaml`, never in code. Gemma 4 12B may need `mlx-vlm` instead of `mlx-lm`; confirm in M0. Choose the official or `mlx-community` build and pin its revision. On machines under 24 GB, use the fast model for both roles. The fast model itself comes in three sizes, chosen by memory and measured speed; see `models.yaml`.
 
 | Table | Main fields |
 | --- | --- |

@@ -23,7 +23,8 @@ from app import models as model_files
 from app.feedback.coach import write_report
 from app.feedback.conversation import Conversation
 from app.feedback.lesson import COACH_VOICE
-from app.models import VOICE_ROLES, Downloader, load_models
+from app.model_choice import AUTO, MIN_TURNS, ModelChoice, memory_gb
+from app.models import Downloader, load_models
 from app.scene_writer import draft_scene
 from app.scenes import SCENES, VOICES, Scene, SceneDraft
 from app.store import Store, new_id
@@ -58,16 +59,72 @@ class SceneRequest(BaseModel):
     request: str = Field(min_length=3, max_length=2000)
 
 
+class ModelRequest(BaseModel):
+    role: str
+
+
 def create_app(token: str, frontend: Path | None = None) -> FastAPI:
     models = load_models()
-    downloader = Downloader([models[role] for role in VOICE_ROLES])
+    speech = [models["stt"], models["tts"]]
+    choice = ModelChoice(models, model_files.DATA / "model.json", memory_gb())
+    downloader = Downloader([*speech, choice.wanted()])
     engine = VoiceEngine()
+    engine_lock = threading.Lock()
+    using = {"role": None, "talks": 0}  # the language model the engine has, and open conversations
     store = Store(model_files.DATA / "akhora.db")
 
     def find_scene(scene_id: str) -> Scene | None:
         if scene_id in SCENES:
             return SCENES[scene_id]
         return next((Scene(**scene) for scene in store.scenes() if scene["id"] == scene_id), None)
+
+    def on_disk() -> list:
+        return [model for model in choice.options if downloader.find(model)]
+
+    def ready() -> bool:
+        return all(map(downloader.find, speech)) and bool(on_disk())
+
+    def start_engine() -> None:
+        model = choice.usable(on_disk())
+        paths = {role.role: downloader.find(role) for role in speech}
+        using["role"] = model.role
+        engine.start({**paths, "fast": downloader.find(model)}, check_speed=choice.seconds(model) is None)
+
+    def switch() -> None:
+        """Load the model that should be in use, if it isn't already. Never during a conversation."""
+        if not using["talks"] and choice.usable(on_disk()).role != using["role"]:
+            engine.stop()
+            start_engine()
+
+    def keep_engine() -> None:
+        """Start the engine once its models are here, and step down if its first speed check was too slow."""
+        with engine_lock:
+            if engine.state == "stopped" and ready():
+                start_engine()
+            elif engine.state == "ready" and engine.speed_check is not None:
+                choice.record_check(using["role"], engine.speed_check)
+                engine.speed_check = None
+                switch()
+
+    def language() -> dict:
+        return {
+            "choice": choice.choice,
+            "active": using["role"],
+            "recommended": choice.recommended().role,
+            "options": [
+                {
+                    "role": model.role,
+                    "label": model.label,
+                    "size_gb": model.size_gb,
+                    "min_memory_gb": model.min_memory_gb,
+                    "fits": choice.fits(model),
+                    "slow": choice.slow(model),
+                    "installed": downloader.find(model) is not None,
+                    "seconds": choice.seconds(model),
+                }
+                for model in choice.options
+            ],
+        }
 
     def need_voice() -> None:
         if engine.state != "ready":
@@ -83,15 +140,15 @@ def create_app(token: str, frontend: Path | None = None) -> FastAPI:
 
     @app.get("/api/system")
     def system() -> dict:
-        memory_gb = round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30)
-        paths = downloader.paths()
-        if paths and engine.state == "stopped":
-            engine.start(paths)
+        keep_engine()
+        if not downloader.running and not ready():
+            downloader.models = [*speech, choice.wanted()]
         return {
-            "memory_gb": memory_gb,
-            "enough_memory": memory_gb >= MIN_MEMORY_GB,
+            "memory_gb": choice.memory,
+            "enough_memory": choice.memory >= MIN_MEMORY_GB,
+            "language": language(),
             "models": {
-                "ready": paths is not None,
+                "ready": ready(),
                 "downloading": downloader.running,
                 "error": downloader.error,
                 **downloader.progress(),
@@ -102,12 +159,33 @@ def create_app(token: str, frontend: Path | None = None) -> FastAPI:
 
     @app.post("/api/system/download", status_code=202)
     def start_download() -> None:
-        downloader.start()
+        downloader.start([*speech, choice.wanted()])
+
+    @app.post("/api/system/models/{role}/download", status_code=202)
+    def download_model(role: str) -> None:
+        if role not in choice.roles:
+            raise HTTPException(404)
+        if downloader.running:
+            raise HTTPException(409, "Another download is running.")
+        downloader.start([models[role]])
+
+    @app.put("/api/system/model", status_code=204)
+    def choose_model(wanted: ModelRequest) -> Response:
+        if wanted.role not in (AUTO, *choice.roles):
+            raise HTTPException(404)
+        if using["talks"]:
+            raise HTTPException(409, "End the conversation first.")
+        with engine_lock:
+            choice.choose(wanted.role)
+            if engine.state in ("ready", "failed"):
+                switch()
+        return Response(status_code=204)
 
     @app.post("/api/system/voice/restart", status_code=202)
     def restart_voice() -> None:
-        if engine.state == "failed" and (paths := downloader.paths()):
-            engine.start(paths)
+        with engine_lock:
+            if engine.state == "failed" and ready():
+                start_engine()
 
     @app.get("/api/voices")
     def voices() -> list[dict]:
@@ -191,16 +269,22 @@ def create_app(token: str, frontend: Path | None = None) -> FastAPI:
 
     async def hold(window: WebSocket, start) -> None:
         """Run a voice session until it ends or the window goes away."""
-        paths = downloader.paths()
-        if start is None or paths is None or engine.state != "ready":
+        if start is None or engine.state != "ready":
             await window.close(code=4404)
             return
-        await window.accept()
+        using["talks"] += 1
+        engine.delays.clear()
         try:
-            await start(paths["tts"]).run()
+            await window.accept()
+            await start(downloader.find(models["tts"])).run()
             await window.close()
         except (WebSocketDisconnect, RuntimeError):
             pass  # the window was closed first
+        finally:
+            using["talks"] -= 1
+            # Real replies are the best measure. A slow model is replaced the next time Akhora opens.
+            if len(engine.delays) >= MIN_TURNS:
+                choice.record(using["role"], engine.delays)
 
     @app.websocket("/api/scenes/{scene_id}/live")
     async def live(window: WebSocket, scene_id: str) -> None:

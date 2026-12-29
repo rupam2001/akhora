@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -5,7 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 from app import main
 from app.models import Downloader, load_models
 from app.scenes import SCENES
-from app.voice.engine import VoiceEngine
+from app.voice.engine import DELAY, VoiceEngine
 from app.voice.relay import ALLOWED, LiveSession, opening, read_pace
 
 HEADERS = {main.TOKEN_HEADER: "secret"}
@@ -70,10 +72,24 @@ def test_progress_counts_partial_files(monkeypatch, tmp_path):
     assert Downloader([model]).progress() == {"done_gb": 0.05, "total_gb": 0.39}
 
 
+def test_progress_counts_bytes_not_yet_on_disk(monkeypatch, tmp_path):
+    monkeypatch.setattr("app.models.DATA", tmp_path)
+    downloader = Downloader([load_models()["tts"]])
+    seen = []
+
+    def download(model, cache, counters):
+        counters.append(SimpleNamespace(n=200_000_000))
+        seen.append(downloader.progress()["done_gb"])
+
+    monkeypatch.setattr("app.models.download", download)
+    downloader._run()
+    assert seen == [0.2]
+
+
 def test_failed_download_is_reported(monkeypatch):
     monkeypatch.setattr("app.models.installed", lambda model: None)
     monkeypatch.setattr("app.models.time.sleep", lambda seconds: None)
-    monkeypatch.setattr("app.models.download", lambda model, cache: (_ for _ in ()).throw(OSError("offline")))
+    monkeypatch.setattr("app.models.download", lambda model, cache, counters: (_ for _ in ()).throw(OSError("offline")))
     downloader = Downloader([load_models()["tts"]])
     downloader._run()
     assert "internet connection" in downloader.error
@@ -122,8 +138,79 @@ def test_loading_steps_follow_the_engine_log():
             engine.state = "stopped"
 
     engine.state = "starting"
-    engine._watch(Process())
+    engine._process = Process()
+    engine._watch(engine._process)
     assert seen == [None, "hearing", "thinking", "speaking"]
+
+
+class FakeEngine:
+    """Starts at once, and reports the speed it is given."""
+
+    speed = {}
+
+    def __init__(self):
+        self.state, self.step, self.delays, self.speed_check, self.started = "stopped", None, [], None, []
+
+    def start(self, paths, check_speed=False):
+        self.state = "ready"
+        self.started.append(paths["fast"].name)
+        self.speed_check = self.speed.get(paths["fast"].name, 0.4) if check_speed else None
+
+    def stop(self):
+        self.state = "stopped"
+
+
+@pytest.fixture
+def computer(monkeypatch, tmp_path):
+    """A computer with the given models on disk."""
+
+    def build(on_disk, speed=None, memory=24):
+        engine = FakeEngine()
+        engine.speed = speed or {}
+        monkeypatch.setattr("app.models.DATA", tmp_path)
+        monkeypatch.setattr("app.main.memory_gb", lambda: memory)
+        monkeypatch.setattr("app.main.VoiceEngine", lambda: engine)
+        monkeypatch.setattr("app.models.installed", lambda m: tmp_path / m.role if m.role in on_disk else None)
+        client = TestClient(main.create_app("secret"), headers=HEADERS)
+        return client, engine, lambda: client.get("/api/system").json()["language"]
+
+    return build
+
+
+SPEECH = ("stt", "tts")
+
+
+def test_first_start_measures_and_steps_down_when_slow(computer):
+    _, engine, language = computer({*SPEECH, "fast", "fast_large"}, {"fast_large": 0.6}, memory=32)
+    language()
+    assert language()["active"] == "fast"
+    language()
+    assert engine.started == ["fast_large", "fast"]
+    assert language()["recommended"] == "fast"
+
+
+def test_a_missing_recommended_model_never_blocks_start(computer):
+    _, engine, language = computer({*SPEECH, "fast"}, memory=32)
+    status = language()
+    assert (status["active"], status["recommended"], engine.started) == ("fast", "fast_large", ["fast"])
+
+
+def test_choosing_a_model_restarts_the_engine(computer):
+    client, engine, language = computer({*SPEECH, "fast_light", "fast"})
+    language()
+    language()
+    assert client.put("/api/system/model", json={"role": "fast_light"}).status_code == 204
+    assert client.put("/api/system/model", json={"role": "fast_light"}).status_code == 204
+    assert engine.started == ["fast", "fast_light"]
+    assert client.put("/api/system/model", json={"role": "deep"}).status_code == 404
+    assert client.post("/api/system/models/deep/download").status_code == 404
+
+
+def test_only_completed_spoken_replies_count_as_speed():
+    line = "INFO Turn turn_1 rev=4 latency: stt=0.06s llm=0.75s llm_first_tts=0.75s e2e=1.18s status={} source={} response_key=a"
+    found = [DELAY.search(line.format(*kind)) for kind in (("completed", "speech"), ("cancelled", "speech"), ("completed", "client"))]
+    assert [bool(match) for match in found] == [True, False, False]
+    assert found[0][1] == "0.75"
 
 
 def test_pace_stays_in_range():

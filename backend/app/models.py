@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import re
@@ -28,6 +29,8 @@ class Model:
     revision: str
     licence: str
     size_gb: float
+    label: str = ""
+    min_memory_gb: int = 0  # set only for the language models people can choose between
 
 
 def load_models(path: Path = MODELS_FILE) -> dict[str, Model]:
@@ -70,24 +73,29 @@ def _complete(snapshot: Path) -> bool:
 
 
 class Downloader:
-    """Downloads the missing voice models in the background. Safe to restart: files resume."""
+    """Finds models, and downloads missing ones in the background. Safe to restart: files resume."""
 
     def __init__(self, models: list[Model]) -> None:
-        self.models = models
+        self.models = models  # the ones being downloaded, or needed next
         self.error: str | None = None
         self._thread: threading.Thread | None = None
         self._ready: dict[str, Path] = {}
+        self._missing: set[str] = set()
+        self._received: tuple[str, list] = ("", [])  # role being downloaded, and its byte counters
 
     @property
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def paths(self) -> dict[str, Path] | None:
-        """Every model's folder, or None while any is missing."""
-        for model in self.models:
-            if model.role not in self._ready and (path := installed(model)):
-                self._ready[model.role] = path
-        return dict(self._ready) if len(self._ready) == len(self.models) else None
+    def find(self, model: Model) -> Path | None:
+        """The model's folder, or None while it is missing."""
+        if model.role in self._ready or (model.role in self._missing and not self.running):
+            return self._ready.get(model.role)
+        if path := installed(model):
+            self._ready[model.role] = path
+        elif not self.running:
+            self._missing.add(model.role)
+        return path
 
     def progress(self) -> dict[str, float]:
         total = sum(model.size_gb for model in self.models)
@@ -104,11 +112,17 @@ class Downloader:
                 size += file.stat().st_size
             except FileNotFoundError:  # renamed when it finished
                 pass
+        # Large files reach the disk late, so also ask how much has arrived.
+        role, counters = self._received
+        if role == model.role:
+            size = max([size, *(counter.n for counter in counters)])
         return min(size / 1e9, model.size_gb)
 
-    def start(self) -> None:
+    def start(self, models: list[Model]) -> None:
         if not self.running:
+            self.models = models
             self.error = None
+            self._missing.clear()
             self._thread = threading.Thread(target=self._run, daemon=True)
             self._thread.start()
 
@@ -117,8 +131,10 @@ class Downloader:
             if model.role in self._ready:
                 continue
             for attempt in range(5):
+                counters: list = []
+                self._received = (model.role, counters)
                 try:
-                    download(model, DATA / "models")
+                    download(model, DATA / "models", counters)
                     break
                 except Exception as error:  # noqa: BLE001 - network failures come in many types
                     logger.warning("Download of %s failed (attempt %d): %s", model.repo, attempt + 1, error)
@@ -128,10 +144,20 @@ class Downloader:
                 return
 
 
-def download(model: Model, cache: Path | None = None) -> None:
+def download(model: Model, cache: Path | None = None, counters: list | None = None) -> None:
+    """Fetch the pinned files. With counters, add the library's running byte counts to it and print nothing."""
     from huggingface_hub import snapshot_download
+    from tqdm import tqdm
 
-    snapshot_download(model.repo, revision=model.revision, cache_dir=cache)
+    class Counter(tqdm):
+        def __init__(self, *args, **options) -> None:
+            super().__init__(*args, **{**options, "file": io.StringIO()})
+            if options.get("unit") == "B":
+                counters.append(self)
+
+    snapshot_download(
+        model.repo, revision=model.revision, cache_dir=cache, tqdm_class=None if counters is None else Counter
+    )
 
 
 if __name__ == "__main__":

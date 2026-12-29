@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,10 +14,13 @@ from collections import deque
 from pathlib import Path
 from typing import Literal
 
+from app.voice.engine_process import SPEED_CHECK
+
 logger = logging.getLogger(__name__)
 
 # Small fixed files (turn detection, language data) that ship inside the app.
 ASSETS = Path(os.environ.get("AKHORA_ASSETS", Path(__file__).resolve().parents[2] / ".assets"))
+DELAY = re.compile(r" llm_first_tts=(\d+(?:\.\d+)?)s .*\bstatus=completed\b.*\bsource=speech\b")
 State = Literal["stopped", "starting", "ready", "failed"]
 
 # What the engine logs as it begins loading each part, in order.
@@ -47,17 +51,23 @@ class VoiceEngine:
     def __init__(self) -> None:
         self.state: State = "stopped"
         self.step: str | None = None
-        self.socket = str(Path(tempfile.mkdtemp(prefix="akhora-")) / "voice.sock")
+        self.socket = ""
+        self.delays: list[float] = []  # seconds to the language model's first sentence, for each reply
+        self.speed_check: float | None = None  # the same, measured while starting
         self._process: subprocess.Popen[str] | None = None
 
-    def start(self, paths: dict[str, Path]) -> None:
+    def start(self, paths: dict[str, Path], check_speed: bool = False) -> None:
         if self.state in ("starting", "ready"):
             return
+        self._clear_socket()
         self.state = "starting"
         self.step = None
-        Path(self.socket).unlink(missing_ok=True)
+        self.delays = []
+        self.speed_check = None
+        self.socket = str(Path(tempfile.mkdtemp(prefix="akhora-")) / "voice.sock")
         env = {
             **os.environ,
+            "AKHORA_SPEED_CHECK": "1" if check_speed else "",
             "PYTHONUNBUFFERED": "1",
             # Everything is on disk by now, so the engine never needs the network.
             "HF_HUB_OFFLINE": "1",
@@ -79,7 +89,11 @@ class VoiceEngine:
         startup: deque[str] = deque(maxlen=40)
         assert process.stdout is not None
         for line in process.stdout:
+            if process is not self._process:
+                return  # replaced by a newer engine
             if self.state == "starting":
+                if line.startswith(SPEED_CHECK):
+                    self.speed_check = float(line.removeprefix(SPEED_CHECK))
                 startup.append(line.rstrip())
                 self.step = next((step for step, text in STEPS if text in line), self.step)
                 if "Application startup complete" in line:
@@ -87,9 +101,11 @@ class VoiceEngine:
                     logger.info("Voice engine ready")
             elif " latency: " in line:
                 logger.info(line[line.index("Turn ") :].rstrip())
+                if delay := DELAY.search(line):
+                    self.delays.append(float(delay[1]))
             # Other lines may quote what was said, so they are dropped.
         code = process.wait()
-        if self.state == "stopped":
+        if self.state == "stopped" or process is not self._process:
             return
         if self.state == "starting":
             logger.error("Voice engine failed to start (%s):\n%s", code, "\n".join(startup))
@@ -106,4 +122,10 @@ class VoiceEngine:
             self._process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             self._process.kill()
-        shutil.rmtree(Path(self.socket).parent, ignore_errors=True)
+            self._process.wait()
+        self._clear_socket()
+
+    def _clear_socket(self) -> None:
+        if self.socket:
+            shutil.rmtree(Path(self.socket).parent, ignore_errors=True)
+            self.socket = ""

@@ -27,6 +27,7 @@ Also:
 - **Your own scenes.** Describe a situation ("I need to ask my landlord for money off the rent") and the model writes the scene for you to edit.
 - **History.** Every conversation is saved with its report, and can be reopened or deleted.
 - **Pace slider.** Slow the AI's voice down or speed it up, even mid-conversation.
+- **Fits your Mac.** Akhora picks a language model to suit your memory, times it, and moves to a smaller one if replies are slow. You can also choose one yourself.
 - **Three starter scenes:** a job interview, a chat with a new neighbour and asking for a raise.
 
 ## Status
@@ -42,8 +43,16 @@ The full list is in the [build tracker](docs/TRACKER.md).
 ## Requirements
 
 - A Mac with Apple Silicon, macOS 14 or later
-- At least 16 GB of memory
-- About 6 GB of model downloads on first launch
+- 16 GB of memory or more recommended
+- 5 to 9 GB of model downloads on first launch, depending on the language model
+
+| Language model | For | Download | Voice engine memory | First sentence\* |
+| --- | --- | --- | --- | --- |
+| Light (Qwen3.5 2B) | 12 GB or more | 1.8 GB | 6.4 GB | 0.27 s |
+| Standard (Qwen3.5 4B) | 16 GB or more | 3.1 GB | 7.8 GB | 0.38 s |
+| Large (Qwen3.5 9B) | 32 GB or more | 6.0 GB | 9.9 GB | 0.81 s |
+
+\*The language model alone, measured on an M5 Pro with 24 GB. Real replies also need time for hearing and speaking. Only this one computer has been tested. Speech models add 2.9 GB to the download.
 
 To build it you also need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org/) (tested with Node 24). uv installs the right Python for you.
 
@@ -78,7 +87,7 @@ On first launch Akhora downloads its models and shows the progress. After that i
 flowchart LR
     mic([Your voice]) --> vad[Silero VAD<br/>+ Smart Turn]
     vad --> stt[Parakeet TDT<br/>speech to text]
-    stt --> llm[Qwen3.5 4B<br/>conversation and feedback]
+    stt --> llm[Qwen3.5<br/>conversation and feedback]
     llm --> tts[Kokoro 82M<br/>text to speech]
     tts --> out([Partner's voice])
 ```

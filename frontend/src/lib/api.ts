@@ -1,8 +1,21 @@
 import type { Report } from '@/lib/feedback';
 
+export type LanguageModel = {
+  role: string;
+  label: string;
+  size_gb: number;
+  min_memory_gb: number;
+  fits: boolean;
+  slow: boolean;
+  installed: boolean;
+  /** Seconds to the first sentence on this computer, once measured. */
+  seconds: number | null;
+};
+
 export type SystemStatus = {
   memory_gb: number;
   enough_memory: boolean;
+  language: { choice: string; active: string | null; recommended: string; options: LanguageModel[] };
   models: { ready: boolean; downloading: boolean; error: string | null; done_gb: number; total_gb: number };
   voice: 'stopped' | 'starting' | 'ready' | 'failed';
   voice_step: 'hearing' | 'thinking' | 'speaking' | null;
@@ -65,6 +78,10 @@ const json = (method: string, body: unknown): RequestInit => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** A model's role, or 'auto'. */
+export const chooseModel = (role: string) => request('/api/system/model', json('PUT', { role }));
+export const downloadModel = (role: string) => request(`/api/system/models/${role}/download`, { method: 'POST' });
 
 export const getVoices = async (): Promise<{ id: string; label: string }[]> => (await request('/api/voices')).json();
 export const draftScene = async (wanted: string): Promise<SceneDraft> =>
