@@ -65,7 +65,8 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 
 ## M4 Open-source release
 - [x] README, public repository, script to fetch the build files
-- [ ] Choose a licence for the code
+- [x] MIT licence for the code
+- [!] Before sharing an installer: it bundles phonemizer and espeak-ng (GPL version 3). Meet the GPL's terms for the installer, or replace them
 - [ ] Signed and notarized installer
 - [ ] Confirm licences for the Qwen and Gemma builds: their model cards don't state one
 
@@ -80,6 +81,7 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 - The live coach can praise a sentence that still has a mistake. Ticking off grammar points does not depend on it.
 
 ## Decisions
+- 30 Dec 2026: Akhora's own code is under the MIT licence.
 - 30 Dec 2026: The face is our own SVG drawing, moved by the loudness and vowel colour of the voice. It needs no extra model, so it doesn't slow replies. Exact lip shapes would need timed phonemes from the engine.
 - 30 Dec 2026: The Large model (9B) is for 32 GB and up. It judged answers better (weak 20, strong 93; 4B gave 40 and 90), but on the 24 GB Mac, with other apps open, its live replies took 1.6 to 6.3 s and swap grew by 6 GB.
 - 30 Dec 2026: The Light model (2B) needs 12 GB: the voice engine used 6.4 GB with it, mostly for speech.

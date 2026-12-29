@@ -121,6 +121,8 @@ Product and technical notes are in [`docs/BRD.md`](docs/BRD.md) and [`docs/TRD.m
 
 ## Licences
 
-No licence has been chosen for Akhora's own code yet.
+Akhora's own code is under the [MIT licence](LICENSE).
+
+It depends on packages with other licences. Two that turn text into speech sounds, phonemizer and espeak-ng, are under the GPL version 3, and the installer you build contains them. Check the GPL's terms before you share a built installer.
 
 The interface uses AlignUI's free base components under the MIT licence ([notice](frontend/src/components/ui/LICENSE-AlignUI)). The models have their own licences, listed in [`models.yaml`](models.yaml); two of the builds don't state one.
