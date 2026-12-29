@@ -1,0 +1,95 @@
+"""Run the voice engine's server on a private Unix socket instead of a network port.
+
+The engine's own server has no authentication, so nothing but our backend should reach it.
+Usage: python -m app.voice.engine_process SOCKET_PATH [engine options]
+"""
+
+from __future__ import annotations
+
+import gc
+import os
+import shutil
+import sys
+import threading
+from pathlib import Path
+from types import SimpleNamespace
+
+from fastapi import Body
+
+
+def stop_with_parent() -> None:
+    """The backend holds our stdin open. If it dies, stdin closes and we must not linger."""
+    sys.stdin.buffer.read()
+    os._exit(0)
+
+
+def shorten_espeak_path(folder: Path) -> None:
+    """espeak-ng silently ignores a data path of 160 or more bytes, then fails to start.
+
+    phonemizer resolves symlinks, so a long install path needs a real copy somewhere shorter.
+    """
+    import espeakng_loader
+
+    data = espeakng_loader.get_data_path()
+    if len(os.fsencode(data)) < 150:
+        return
+    copy = folder / "espeak-ng-data"
+    shutil.copytree(data, copy, dirs_exist_ok=True)
+    espeakng_loader.get_data_path = lambda: str(copy)
+
+
+def add_judge(app) -> None:
+    """Let the backend put short questions to the language model the engine has already loaded.
+
+    Uses the engine's own locks, so a question waits its turn behind live replies.
+    """
+    from mlx_lm import generate
+    from speech_to_speech.LLM.language_model import LanguageModelHandler
+    from speech_to_speech.utils.mlx_lock import MLXLockContext
+
+    handler = next(part for part in gc.get_objects() if isinstance(part, LanguageModelHandler))
+
+    def ask(question: dict = Body()) -> dict:
+        messages = [{"role": "system", "content": question["system"]}, {"role": "user", "content": question["user"]}]
+        prompt = handler.tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+        )
+        with handler._generation_lock, MLXLockContext(handler_name="Judge"):
+            return {"text": generate(handler.model, handler.tokenizer, prompt=prompt, max_tokens=question["max_tokens"])}
+
+    app.add_api_route("/ask", ask, methods=["POST"])
+
+
+def add_pace(app) -> None:
+    """Let the backend change how fast the voice speaks. Takes effect from the next sentence."""
+    from speech_to_speech.TTS.kokoro_handler import KokoroTTSHandler
+
+    handler = next(part for part in gc.get_objects() if isinstance(part, KokoroTTSHandler))
+
+    def set_pace(pace: float = Body(embed=True)) -> None:
+        handler.speed = pace
+
+    app.add_api_route("/pace", set_pace, methods=["POST"], status_code=204)
+
+
+def main() -> None:
+    socket_path, *options = sys.argv[1:]
+    threading.Thread(target=stop_with_parent, daemon=True).start()
+
+    shorten_espeak_path(Path(socket_path).resolve().parent)
+
+    import uvicorn
+    from speech_to_speech.api.openai_realtime import server
+    from speech_to_speech.s2s_pipeline import run_pipeline_command
+
+    def config(app, host, port, **settings):
+        add_judge(app)
+        add_pace(app)
+        return uvicorn.Config(app, uds=socket_path, **settings)
+
+    server.uvicorn = SimpleNamespace(Config=config, Server=uvicorn.Server)
+    run_pipeline_command("serve", options)
+
+
+if __name__ == "__main__":
+    main()

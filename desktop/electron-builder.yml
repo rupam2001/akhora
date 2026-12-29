@@ -1,0 +1,27 @@
+appId: org.akhora.app
+productName: Akhora
+directories:
+  output: out/build
+files:
+  - main/**
+extraResources:
+  - { from: out/python, to: python }
+  - { from: ../backend/app, to: backend/app, filter: ['**/*.py'] }
+  - { from: ../frontend/dist, to: frontend }
+  - { from: ../backend/.assets, to: assets }
+  - { from: ../models.yaml, to: models.yaml }
+  - { from: ../frontend/src/components/ui/LICENSE-AlignUI, to: licences/AlignUI.txt }
+mac:
+  category: public.app-category.education
+  icon: build/icon.png
+  minimumSystemVersion: '14.0'
+  # Signed for this Mac only. M4 switches to a Developer ID certificate and notarization.
+  identity: '-'
+  hardenedRuntime: false
+  timestamp: none
+  # prepare.sh signs the bundled libraries; the rest of Resources is data.
+  signIgnore: ['/Contents/Resources/']
+  extendInfo:
+    NSMicrophoneUsageDescription: Akhora listens so you can rehearse out loud. Your voice never leaves this computer.
+dmg:
+  artifactName: Akhora-${version}-${arch}.dmg

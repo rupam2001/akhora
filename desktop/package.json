@@ -1,0 +1,18 @@
+{
+  "name": "akhora",
+  "productName": "Akhora",
+  "version": "0.1.0",
+  "description": "Rehearse interviews and spoken English with a voice partner that runs on your own computer",
+  "author": "Akhora contributors",
+  "private": true,
+  "main": "main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-app": "./build/prepare.sh",
+    "dist": "./build/prepare.sh && electron-builder --mac dmg --arm64 && mv out/build/*.dmg out/ && rm -rf out/build"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

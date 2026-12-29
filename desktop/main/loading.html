@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Shown for the moment before the backend can serve the real page. Matches its loading screen. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Akhora</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --text: #171717; --bar: #ebebeb; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #171717; --text: #fff; --bar: #333; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 500 16px/24px system-ui; }
+    header { padding: 16px 40px; }
+    main { box-sizing: border-box; width: 100%; max-width: 576px; margin: 0 auto; padding: calc(18vh + 80px) 24px 0; }
+    div { display: flex; height: 64px; align-items: center; justify-content: space-between; }
+    span { width: 4px; border-radius: 4px; background: var(--bar); }
+    @media (prefers-reduced-motion: no-preference) { span { animation: bar 1.6s ease-in-out infinite; } }
+    @keyframes bar { 50% { transform: scaleY(0.55); } }
+  </style>
+  <header>Akhora</header>
+  <main><div role="progressbar" aria-label="Starting Akhora"></div></main>
+  <script>
+    document.querySelector('div').innerHTML = Array.from({ length: 48 }, (_, i) =>
+      `<span style="height:${18 + 82 * Math.abs(Math.sin(i / 2.3) * Math.sin(i / 7.1 + 0.6))}%;animation-delay:${i * -90}ms"></span>`).join('');
+  </script>
+</html>

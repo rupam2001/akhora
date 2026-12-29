@@ -1,0 +1,33 @@
+# Every model the app uses, pinned to a revision. Code refers to roles, never to names.
+# Licences marked "unstated" are missing from the build's model card: confirm before release (M4).
+fast:
+  repo: mlx-community/Qwen3.5-4B-4bit
+  revision: 0e7ffd5c629ef7719d4cbc04069232580bfa9d9c
+  licence: unstated
+  size_gb: 3.06
+deep:
+  repo: mlx-community/gemma-4-12B-it-4bit
+  revision: 73bcf09092aa277861d5a191b989b666f7f32e8f
+  licence: unstated
+  size_gb: 6.77
+stt:
+  repo: mlx-community/parakeet-tdt-0.6b-v3
+  revision: ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15
+  licence: cc-by-4.0
+  size_gb: 2.51
+tts:
+  repo: mlx-community/Kokoro-82M-bf16
+  revision: a71e4d38b236d968966a2002c4c895dbd12b1c3c
+  licence: apache-2.0
+  size_gb: 0.39
+tts_experimental:
+  repo: n4ze3m/tiny-voca
+  revision: 5fe06641d0afecb3c04bc9faca2cf64d9b2b1600
+  licence: apache-2.0
+  size_gb: 0.11
+# Decides when you have finished speaking. Fetched at build time by backend/scripts/fetch_assets.py.
+smart_turn:
+  repo: pipecat-ai/smart-turn-v3
+  revision: f766f81d3cfdf7737ac64aad813d91bbfd56bf93
+  licence: bsd-2-clause
+  size_gb: 0.01

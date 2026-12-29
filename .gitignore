@@ -1,0 +1,16 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+.env
+# Local measurements and recordings; may contain speech
+backend/spike/runs/
+*.wav
+backend/.data/
+backend/.assets/
+desktop/out/
+# Local links to downloaded models
+backend/.models/
