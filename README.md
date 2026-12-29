@@ -27,6 +27,7 @@ Also:
 - **Your own scenes.** Describe a situation ("I need to ask my landlord for money off the rent") and the model writes the scene for you to edit.
 - **History.** Every conversation is saved with its report, and can be reopened or deleted.
 - **Pace slider.** Slow the AI's voice down or speed it up, even mid-conversation.
+- **A face to talk to.** Your partner has an animated face whose lips follow their voice, and who blinks, nods and thinks. Each voice has its own.
 - **Fits your Mac.** Akhora picks a language model to suit your memory, times it, and moves to a smaller one if replies are slow. You can also choose one yourself.
 - **Three starter scenes:** a job interview, a chat with a new neighbour and asking for a raise.
 

@@ -32,10 +32,10 @@ export type SceneDraft = {
   focus: string[];
 };
 
-/** The starters keep their persona and voice to themselves; the user's own scenes have everything. */
-export type Scene = Omit<SceneDraft, 'persona' | 'voice'> & { id: string } & (
+/** The starters keep their persona to themselves; the user's own scenes have everything. */
+export type Scene = Omit<SceneDraft, 'persona'> & { id: string } & (
     | { custom: false }
-    | { custom: true; persona: string; voice: string }
+    | { custom: true; persona: string }
   );
 
 export type SessionRow = {

@@ -58,6 +58,7 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 - [x] Reports saved, with a score trend for each scene
 - [x] Learn mode: a spoken lesson about a finished conversation, with the points ticked off
 - [x] Pace slider for the AI voice, 0.7 to 1.3 times normal, changeable while talking
+- [x] Animated face for the partner and coach: lips follow the sound being played (`frontend/src/components/face.tsx`)
 - [ ] Learn mode tried with a real voice
 - [ ] Trend for each skill, not only the overall score
 - [ ] Compare with the larger Gemma model as the judge
@@ -79,6 +80,7 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 - The live coach can praise a sentence that still has a mistake. Ticking off grammar points does not depend on it.
 
 ## Decisions
+- 30 Dec 2026: The face is our own SVG drawing, moved by the loudness and vowel colour of the voice. It needs no extra model, so it doesn't slow replies. Exact lip shapes would need timed phonemes from the engine.
 - 30 Dec 2026: The Large model (9B) is for 32 GB and up. It judged answers better (weak 20, strong 93; 4B gave 40 and 90), but on the 24 GB Mac, with other apps open, its live replies took 1.6 to 6.3 s and swap grew by 6 GB.
 - 30 Dec 2026: The Light model (2B) needs 12 GB: the voice engine used 6.4 GB with it, mostly for speech.
 - 30 Dec 2026: The start-up speed check is doubled to estimate real replies. Slow means over 1.1 s to the first sentence. A slow result is forgotten after 14 days.

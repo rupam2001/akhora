@@ -57,7 +57,7 @@ class Scene(SceneDraft):
         return f"{self.persona}\n\n{RULES}"
 
     def public(self) -> dict:
-        return self.model_dump(exclude=None if self.custom else {"persona", "voice"})
+        return self.model_dump(exclude=None if self.custom else {"persona"})
 
 
 SCENES = {

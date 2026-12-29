@@ -12,6 +12,7 @@ export function LiveSession({ scene, ...actions }: Props) {
     <VoiceRoom
       title={scene.title}
       partner={scene.partner}
+      voice={scene.voice}
       noun='session'
       url={liveUrl(scene.id)}
       side={({ score }) => (

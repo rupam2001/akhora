@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { savedPace, savePace } from '@/lib/pace';
+import { CLOSED } from '@/lib/mouth';
 import type { LessonPoint, Score, Wrapup } from '@/lib/feedback';
 import { markInterrupted, updateTurns, type Phase, type Turn } from '@/lib/session';
 import { VoiceClient } from '@/lib/voice-client';
@@ -114,6 +115,11 @@ export function useLiveSession(url: string, onSaved: (sessionId: string | null) 
   }, []);
 
   const level = useCallback(() => client.current?.level() ?? { level: 0, you: true }, []);
+  const mouth = useCallback(() => client.current?.mouth() ?? CLOSED, []);
+  const heard = useCallback(() => {
+    const now = level();
+    return now.you ? now.level : 0;
+  }, [level]);
 
-  return { turns, phase, muted, error, seconds, score, wrapup, lesson, pace, changePace, toggleMute, togglePause, end, level };
+  return { turns, phase, muted, error, seconds, score, wrapup, lesson, pace, changePace, toggleMute, togglePause, end, level, mouth, heard };
 }

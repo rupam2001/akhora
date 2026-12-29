@@ -3,6 +3,7 @@ import { RiMicLine, RiMicOffLine, RiPauseLine, RiPlayLine } from '@remixicon/rea
 import * as Button from '@/components/ui/button';
 import * as Kbd from '@/components/ui/kbd';
 import * as ProgressBar from '@/components/ui/progress-bar';
+import { Face } from '@/components/face';
 import { ScoreRing } from '@/components/score';
 import { PaceSlider } from '@/components/pace-slider';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -16,6 +17,7 @@ import { cn } from '@/utils/cn';
 type Props = {
   title: string;
   partner: string;
+  voice: string;
   noun: 'session' | 'lesson';
   url: string;
   side: (state: { score: Score | null; lesson: { points: LessonPoint[]; at: number } }) => ReactNode;
@@ -64,8 +66,8 @@ function WrapupNote({ state, noun }: { state: Wrapup; noun: Props['noun'] }) {
 }
 
 /** The screen for any spoken conversation: practice or lesson. */
-export function VoiceRoom({ title, partner, noun, url, side, onSaved, onAgain, onLeave }: Props) {
-  const { turns, phase, muted, error, seconds, score, wrapup, lesson, pace, changePace, toggleMute, togglePause, end, level } = useLiveSession(
+export function VoiceRoom({ title, partner, voice, noun, url, side, onSaved, onAgain, onLeave }: Props) {
+  const { turns, phase, muted, error, seconds, score, wrapup, lesson, pace, changePace, toggleMute, togglePause, end, level, mouth, heard } = useLiveSession(
     url,
     onSaved,
   );
@@ -109,25 +111,37 @@ export function VoiceRoom({ title, partner, noun, url, side, onSaved, onAgain, o
       </header>
 
       <div className='flex min-h-0 flex-1'>
-        <main
-          ref={mainRef}
-          className='flex min-w-0 flex-1 flex-col overflow-y-auto px-6 lg:px-10'
-          aria-label='Transcript'
-          tabIndex={0}
-        >
-          {over && (
-            <div className='mx-auto w-full max-w-3xl pb-10 pt-10'>
-              <WrapupNote state={wrapup} noun={noun} />
-            </div>
+        <div className='flex min-w-0 flex-1 flex-col'>
+          {!over && (
+            <Face
+              voice={voice}
+              name={partner}
+              phase={phase}
+              mouth={mouth}
+              heard={heard}
+              className='mx-auto mt-2 size-[clamp(7rem,32vh,18rem)] shrink-0'
+            />
           )}
-          <Transcript
-            turns={turns}
-            partner={partner}
-            live={!over}
-            className={cn('mx-auto w-full max-w-3xl', over ? 'pb-10' : 'flex-1 justify-end py-8')}
-          />
-          <div ref={endRef} />
-        </main>
+          <main
+            ref={mainRef}
+            className='flex min-h-0 flex-1 flex-col overflow-y-auto px-6 lg:px-10'
+            aria-label='Transcript'
+            tabIndex={0}
+          >
+            {over && (
+              <div className='mx-auto w-full max-w-3xl pb-10 pt-10'>
+                <WrapupNote state={wrapup} noun={noun} />
+              </div>
+            )}
+            <Transcript
+              turns={turns}
+              partner={partner}
+              live={!over}
+              className={cn('mx-auto w-full max-w-3xl', over ? 'pb-10' : 'flex-1 justify-end py-8')}
+            />
+            <div ref={endRef} />
+          </main>
+        </div>
         {!over && (
           <aside className='hidden w-72 shrink-0 overflow-y-auto border-l border-stroke-soft-200 px-6 py-8 lg:block xl:w-80 xl:px-7'>
             {side({ score, lesson })}

@@ -1,6 +1,7 @@
 import { RiCheckLine } from '@remixicon/react';
 import { VoiceRoom } from '@/components/voice-room';
 import { learnUrl, type SavedSession } from '@/lib/api';
+import { COACH } from '@/lib/looks';
 import { cn } from '@/utils/cn';
 
 type Props = { session: SavedSession; onSaved: () => void; onAgain: () => void; onLeave: () => void };
@@ -11,6 +12,7 @@ export function LearnSession({ session, ...actions }: Props) {
     <VoiceRoom
       title={`Lesson: ${session.scene.title}`}
       partner='Coach'
+      voice={COACH}
       noun='lesson'
       url={learnUrl(session.id)}
       side={({ lesson }) => (

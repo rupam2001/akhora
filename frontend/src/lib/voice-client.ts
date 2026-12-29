@@ -1,3 +1,4 @@
+import { CLOSED, readMouth, type Mouth } from '@/lib/mouth';
 import type { ServerEvent } from '@/lib/session';
 
 const RATE = 16000;
@@ -35,6 +36,9 @@ export class VoiceClient {
   private isMuted = false;
 
   constructor(private handlers: Handlers) {
+    // Short enough to follow single sounds.
+    this.output.fftSize = 512;
+    this.output.smoothingTimeConstant = 0.3;
     this.output.connect(this.context.destination);
   }
 
@@ -164,6 +168,16 @@ export class VoiceClient {
     (you ? this.input : this.output).getFloatTimeDomainData(samples);
     const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
     return { level: Math.min(1, Math.sqrt(rms) * 1.8), you };
+  }
+
+  /** The shape of the partner's mouth for the sound playing now. */
+  mouth(): Mouth {
+    if (this.closed || this.context.state !== 'running' || this.context.currentTime >= this.playUntil) return CLOSED;
+    const samples = new Float32Array(this.output.fftSize);
+    const decibels = new Float32Array(this.output.frequencyBinCount);
+    this.output.getFloatTimeDomainData(samples);
+    this.output.getFloatFrequencyData(decibels);
+    return readMouth(samples, decibels, RATE / this.output.fftSize);
   }
 
   /** Stop talking and listening, but stay connected for the report. False if there is nothing to report on. */
