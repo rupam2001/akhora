@@ -11,6 +11,10 @@ extraResources:
   - { from: ../backend/.assets, to: assets }
   - { from: ../models.yaml, to: models.yaml }
   - { from: ../frontend/src/components/ui/LICENSE-AlignUI, to: licences/AlignUI.txt }
+  - { from: ../LICENSE, to: licences/Akhora.txt }
+  - { from: licences, to: licences }
+  - { from: node_modules/electron/dist/LICENSE, to: licences/Electron.txt }
+  - { from: node_modules/electron/dist/LICENSES.chromium.html, to: licences/Chromium.html }
 mac:
   category: public.app-category.education
   icon: build/icon.png

@@ -66,7 +66,8 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started, `[!]` blocked or needs
 ## M4 Open-source release
 - [x] README, public repository, script to fetch the build files
 - [x] MIT licence for the code
-- [!] Before sharing an installer: it bundles phonemizer and espeak-ng (GPL version 3). Meet the GPL's terms for the installer, or replace them
+- [x] GPL parts (phonemizer, espeak-ng): notices in the installer, matching source attached to each release
+- [x] Public download: GitHub release, linked from the portfolio site. Not signed or notarized
 - [ ] Signed and notarized installer
 - [ ] Confirm licences for the Qwen and Gemma builds: their model cards don't state one
 

@@ -115,6 +115,18 @@ def test_long_install_path_gets_a_short_copy_of_the_speech_data(monkeypatch, tmp
     assert (tmp_path / "short" / "espeak-ng-data" / "phontab").exists()
 
 
+def test_torch_cache_stays_out_of_the_app(monkeypatch, tmp_path):
+    from torch._inductor.runtime import cache_dir_utils
+
+    from app.voice.engine_process import move_torch_cache
+
+    monkeypatch.setattr(cache_dir_utils, "cache_dir", cache_dir_utils.cache_dir)
+    monkeypatch.setenv("TORCHINDUCTOR_CACHE_DIR", "/read-only/app/tmp")
+    move_torch_cache(tmp_path)
+    assert cache_dir_utils.cache_dir() == str(tmp_path / "torch-cache")
+    assert (tmp_path / "torch-cache").is_dir()
+
+
 def test_loading_steps_follow_the_engine_log():
     lines = [
         "Loaded Smart Turn v3.2",

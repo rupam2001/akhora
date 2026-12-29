@@ -35,7 +35,7 @@ Also:
 
 Akhora is young. It has been built and tested on one Apple Silicon Mac with 24 GB of memory, mostly with recorded computer speech.
 
-- There is **no download yet**. The installer isn't signed or notarized, so for now you build it yourself.
+- **[Download for Mac](https://github.com/rupam2001/akhora/releases/latest/download/Akhora.dmg)** (740 MB), or build it yourself. It isn’t signed with a paid Apple certificate, so the first time you open it, macOS blocks it: click **Done**, then **Open Anyway** in System Settings, Privacy & Security.
 - Scores come from a small local model and simple rules. Treat them as a guide, not a verdict.
 - The coach sometimes praises a sentence that still has a mistake, and a custom scene sometimes gives the AI the wrong role.
 
@@ -123,6 +123,6 @@ Product and technical notes are in [`docs/BRD.md`](docs/BRD.md) and [`docs/TRD.m
 
 Akhora's own code is under the [MIT licence](LICENSE).
 
-It depends on packages with other licences. Two that turn text into speech sounds, phonemizer and espeak-ng, are under the GPL version 3, and the installer you build contains them. Check the GPL's terms before you share a built installer.
+The installer also contains software under other licences. Two parts that turn text into speech sounds, phonemizer and espeak-ng, are under the GPL version 3, so the installer as a whole is shared under those terms. Their source is attached to each release, and [the full notice](desktop/licences/THIRD-PARTY.md) is inside the app.
 
 The interface uses AlignUI's free base components under the MIT licence ([notice](frontend/src/components/ui/LICENSE-AlignUI)). The models have their own licences, listed in [`models.yaml`](models.yaml); two of the builds don't state one.

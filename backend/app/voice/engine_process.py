@@ -42,6 +42,22 @@ def shorten_espeak_path(folder: Path) -> None:
     espeakng_loader.get_data_path = lambda: str(copy)
 
 
+def move_torch_cache(folder: Path) -> None:
+    """The engine library puts torch's cache inside its own package, but macOS runs a freshly downloaded app read-only.
+
+    It sets the path while it is imported, so replacing the function is the only way to have the last word.
+    """
+    from torch._inductor.runtime import cache_dir_utils
+
+    cache = folder / "torch-cache"
+
+    def cache_dir() -> str:
+        cache.mkdir(parents=True, exist_ok=True)
+        return str(cache)
+
+    cache_dir_utils.cache_dir = cache_dir
+
+
 def add_judge(app) -> None:
     """Let the backend put short questions to the language model the engine has already loaded.
 
@@ -107,6 +123,7 @@ def main() -> None:
     threading.Thread(target=stop_with_parent, daemon=True).start()
 
     shorten_espeak_path(Path(socket_path).resolve().parent)
+    move_torch_cache(Path(socket_path).resolve().parent)
 
     import uvicorn
     from speech_to_speech.api.openai_realtime import server
